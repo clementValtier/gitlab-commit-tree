@@ -56,17 +56,26 @@ function clearCompareSelection() {
 }
 
 /**
- * Turns off compare mode and clears the current selection
+ * Turns off compare mode listening (button state, body class) without touching
+ * the current row highlights/badges, so a just-completed pair stays visible
+ * while its diff is shown
  */
-export function resetCompareSelection() {
+function deactivateCompareMode() {
     compareModeActive = false;
-    clearCompareSelection();
     document.body.classList.remove(cssClasses.compareModeActive);
 
     const toggleBtn = document.querySelector(`.${cssClasses.compareToggleBtn}`);
     if (toggleBtn) {
         toggleBtn.classList.remove(cssClasses.viewModeActive);
     }
+}
+
+/**
+ * Turns off compare mode and clears the current selection
+ */
+export function resetCompareSelection() {
+    clearCompareSelection();
+    deactivateCompareMode();
 }
 
 /**
@@ -184,7 +193,7 @@ function selectCommitForCompare(commitElement, commitSha) {
             actions.prepend(createCompareBadge('Fin', 'ct-compare-badge-end'));
         }
         buildCompareResult(compareSelectionStart, compareSelectionEnd);
-        clearCompareSelection();
+        deactivateCompareMode();
         return;
     }
 
@@ -212,13 +221,11 @@ export function initCompareSelection() {
 
         toggleBtn.onclick = () => {
             document.querySelectorAll(`.${cssClasses.compareTopWrapper}`).forEach(el => el.remove());
+            clearCompareSelection();
 
             compareModeActive = !compareModeActive;
             toggleBtn.classList.toggle(cssClasses.viewModeActive, compareModeActive);
             document.body.classList.toggle(cssClasses.compareModeActive, compareModeActive);
-            if (!compareModeActive) {
-                clearCompareSelection();
-            }
         };
 
         control.appendChild(toggleBtn);
