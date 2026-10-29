@@ -214,7 +214,8 @@ describe('renderTree', () => {
                         b: buildSubfolder('b', 9),
                         c: buildSubfolder('c', 9)
                     }
-                }
+                },
+                'README.md': { type: 'file', name: 'README.md', path: 'README.md', status: 'modified' }
             }
         };
 
@@ -222,6 +223,32 @@ describe('renderTree', () => {
 
         const deepFolder = Array.from(container.querySelectorAll('.ct-tree-item')).find(i => i.dataset.path === 'deep');
         expect(deepFolder.classList.contains('ct-expanded')).toBe(false);
+    });
+
+    test('should always expand a single root folder but keep its large subfolders collapsed', () => {
+        const makeFiles = (folder, count) => {
+            const ch = {};
+            for (let i = 0; i < count; i++) {
+                ch[`f${i}.js`] = { type: 'file', name: `f${i}.js`, path: `${folder}/f${i}.js`, status: 'added' };
+            }
+            return ch;
+        };
+        const singleRootTree = {
+            type: 'folder', name: 'root', children: {
+                src: {
+                    type: 'folder', name: 'src', path: 'src', children: {
+                        ...makeFiles('src', 6),
+                        big: { type: 'folder', name: 'big', path: 'src/big', children: makeFiles('src/big', 30) }
+                    }
+                }
+            }
+        };
+
+        renderTree(container, singleRootTree);
+
+        const items = Array.from(container.querySelectorAll('.ct-tree-item'));
+        expect(items.find(i => i.dataset.path === 'src').classList.contains('ct-expanded')).toBe(true);
+        expect(items.find(i => i.dataset.path === 'src/big').classList.contains('ct-expanded')).toBe(false);
     });
 
     test('should render status badges', () => {

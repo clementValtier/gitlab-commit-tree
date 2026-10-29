@@ -74,7 +74,8 @@ export function renderTree(container, node, level = 0, filter = '', specificComm
         container.appendChild(item.element);
 
         if (child.type === 'folder' && isCollapsible) {
-            const shouldExpand = filter !== '' || (Object.values(child.children).length <= 5 && countTotalFiles(child) <= 25);
+            const isOnlyRootFolder = level === 0 && nodeArray.length === 1;
+            const shouldExpand = filter !== '' || isOnlyRootFolder || (Object.values(child.children).length <= 5 && countTotalFiles(child) <= 25);
 
             const childContainer = createElement('div', {
                 className: cssClasses.treeChildren,
