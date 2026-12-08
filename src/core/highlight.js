@@ -61,41 +61,59 @@ function registerOmnisLanguage() {
         return;
     }
 
-    hljs.registerLanguage('omh', function(hljs) {
-        const sortByLength = (a, b) => b.length - a.length;
-        
-        const allKeywords = omnisKeywords.keywords_control.concat(omnisKeywords.commands).sort(sortByLength);
-        const multiWordKeywords = allKeywords.filter(k => k.includes(' '));
-        const singleWordKeywords = allKeywords.filter(k => !k.includes(' '));
+    hljs.registerLanguage('omh', function() {
+        const escapeRegExp = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        // Lookarounds instead of \b: entries may start with # (#???) or end with ")" (Deselect list line(s))
+        const anyOf = list => new RegExp(
+            '(?<![\\w$#])(?:' + [...list].sort((a, b) => b.length - a.length).map(escapeRegExp).join('|') + ')(?![\\w])'
+        );
+
+        const allKeywords = omnisKeywords.keywords_control.concat(omnisKeywords.commands);
+        const keywords = {
+            keyword: allKeywords.filter(k => !k.includes(' ')).concat(omnisKeywords.expression_keywords),
+            type: omnisKeywords.types,
+            built_in: omnisKeywords.properties.concat(omnisKeywords.functions)
+        };
+
+        const variablePrefixes = { i: 'instance', c: 'class', l: 'local', p: 'parameter', t: 'task' };
+        const textPrefixes = ['Text:', 'Line:'];
+        const subLanguageOf = prefix => (prefix === 'JavaScript:' ? 'javascript' : 'sql');
+
+        const expressionModes = [
+            ...['\'', '"'].map(quote => ({ scope: 'string', begin: quote, end: quote + '|$' })),
+            { scope: 'deletion', begin: anyOf(Object.keys(omnisKeywords.error_markers)) },
+            { scope: 'symbol', begin: /(?<![\w$#])#(?:[A-Z][A-Za-z0-9_]*|\d+)(?![\w])/ },
+            { scope: 'literal.omnis', begin: /(?<![\w$])k[A-Z0-9][A-Za-z0-9_]*/ },
+            ...Object.entries(variablePrefixes).map(([prefix, name]) => ({
+                scope: 'variable.omnis-' + name,
+                begin: new RegExp('(?<![\\w$#])' + prefix + '[a-z]{0,3}[A-Z_]\\w*')
+            })),
+            { scope: 'number', begin: /\b0x[0-9a-fA-F]+\b/ },
+            { scope: 'number', begin: /\b\d+(\.\d+)?\b/ },
+            { scope: 'variable', begin: /\$[a-zA-Z_][a-zA-Z0-9_]*/ },
+            { scope: 'operator', begin: /&|\||\+|-|\*|\/|=|<>|<=|>=|<|>/ }
+        ];
+
+        const substitution = { scope: 'subst', begin: /\[/, end: /\]/, keywords, contains: ['self', ...expressionModes] };
 
         return {
             name: 'Omnis Studio',
             case_insensitive: false,
-            keywords: {
-                keyword: singleWordKeywords,
-                type: omnisKeywords.types,
-                literal: omnisKeywords.constants,
-                built_in: omnisKeywords.properties.concat(omnisKeywords.functions)
-            },
+            keywords,
             contains: [
+                { scope: 'comment', begin: /^\s*[#;]/, end: /$/ },
+                { scope: 'comment', begin: /##/, end: /$/ },
+                ...omnisKeywords.line_prefixes.map(prefix => textPrefixes.includes(prefix)
+                    ? { begin: anyOf([prefix]), beginScope: 'keyword', end: /$/, contains: [{ scope: 'string', begin: /\S/, end: /$/ }] }
+                    : { begin: anyOf([prefix]), beginScope: 'keyword', end: /$/, subLanguage: subLanguageOf(prefix) }),
                 {
-                    className: 'keyword',
-                    begin: new RegExp('\\b(' + multiWordKeywords.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b'),
-                    relevance: 10
+                    begin: anyOf(omnisKeywords.message_commands),
+                    beginScope: 'keyword',
+                    end: /$/,
+                    contains: [{ scope: 'string', begin: /\{/, end: /\}|$/, contains: [substitution] }]
                 },
-                { className: 'comment', begin: '^\\s*[#;]', end: '$', relevance: 5 },
-                { className: 'comment', begin: '##', end: '$', relevance: 5 },
-                {
-                    begin: '\\bSta:\\s*', end: '$', subLanguage: 'sql',
-                    contains: [{ className: 'variable', begin: '@?\\[[^\\]]+\\]' }]
-                },
-                { begin: '\\bText:\\s*', end: '$', className: 'string', relevance: 10 },
-                hljs.QUOTE_STRING_MODE,
-                { className: 'constant', begin: '\\b#[A-Z][a-zA-Z0-9_]*\\b', relevance: 10 },
-                { className: 'number', begin: '\\b0x[0-9a-fA-F]+\\b' },
-                { className: 'number', begin: '\\b\\d+(\\.\\d+)?\\b' },
-                { className: 'variable', begin: '\\$[a-zA-Z_][a-zA-Z0-9_]*' },
-                { className: 'operator', begin: '(&|\\||\\+|-|\\*|/|=|<>|<=|>=|<|>)' }
+                { scope: 'keyword', begin: anyOf(allKeywords.filter(k => k.includes(' '))), relevance: 10 },
+                ...expressionModes
             ]
         };
     });

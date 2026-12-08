@@ -1,0 +1,27 @@
+/**
+ * Syntax highlighting overrides (on top of the highlight.js GitHub theme)
+ */
+
+.hljs-literal.omnis_ {
+    color: var(--ct-syntax-omnis-constant);
+}
+
+.hljs-variable.omnis-instance_ {
+    color: var(--ct-syntax-omnis-instance);
+}
+
+.hljs-variable.omnis-class_ {
+    color: var(--ct-syntax-omnis-class);
+}
+
+.hljs-variable.omnis-local_ {
+    color: var(--ct-syntax-omnis-local);
+}
+
+.hljs-variable.omnis-parameter_ {
+    color: var(--ct-syntax-omnis-parameter);
+}
+
+.hljs-variable.omnis-task_ {
+    color: var(--ct-syntax-omnis-task);
+}

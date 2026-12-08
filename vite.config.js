@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import path from 'path';
 import fs from 'fs';
-import { terser } from 'rollup-plugin-terser';
 import { generateManifest } from 'material-icon-theme';
 import hljs from 'highlight.js';
 import {
@@ -93,7 +92,7 @@ function manifestPlugin() {
       manifest.description = pkg.description;
       
       fs.writeFileSync(
-        path.resolve(__dirname, 'dist/manifest.json'),
+        path.resolve(import.meta.dirname, 'dist/manifest.json'),
         JSON.stringify(manifest, null, 2)
       );
     }
@@ -102,27 +101,25 @@ function manifestPlugin() {
 
 export default defineConfig(({ mode }) => ({
   root: 'src',
-  publicDir: path.resolve(__dirname, 'src/public'),
+  publicDir: path.resolve(import.meta.dirname, 'src/public'),
   build: {
-    outDir: path.resolve(__dirname, 'dist'),
+    outDir: path.resolve(import.meta.dirname, 'dist'),
     emptyOutDir: true,
     chunkSizeWarningLimit: 2000,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
-        'commit-tree': path.resolve(__dirname, 'src/index.js')
+        'commit-tree': path.resolve(import.meta.dirname, 'src/index.js')
       },
       output: {
         entryFileNames: `[name].js`,
         chunkFileNames: `[name].js`,
-        assetFileNames: `assets/[name].[ext]`
-      },
-      plugins: mode === 'production' ? [
-        terser({
+        assetFileNames: `assets/[name].[ext]`,
+        minify: {
           compress: {
-            drop_console: true,
+            dropConsole: mode === 'production',
           }
-        })
-      ] : []
+        }
+      }
     }
   },
   plugins: [
